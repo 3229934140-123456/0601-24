@@ -2,7 +2,7 @@ import { Router, Request, Response } from 'express';
 import { store } from '../store';
 import { Task, TriggerType, StageStatus, StepStatus } from '../types';
 import { successResponse, errorResponse, createAuditLog } from '../utils';
-import { authMiddleware, requireProjectMember } from '../middleware';
+import { authMiddleware, requireProjectMember, requireProjectMemberByPipelineId, requireProjectMemberByTaskId } from '../middleware';
 import { executeTask } from '../services/taskExecutor';
 
 const router = Router();
@@ -86,7 +86,7 @@ router.get('/:taskId/steps/:stepId/log', (req: Request, res: Response) => {
   res.json(successResponse({ log: stepStatus.log || '' }));
 });
 
-router.post('/trigger', requireProjectMember, (req: Request, res: Response) => {
+router.post('/trigger', requireProjectMemberByPipelineId(), (req: Request, res: Response) => {
   const { pipelineId, branch = 'main', commitSha, commitMessage } = req.body;
   
   if (!pipelineId) {
@@ -149,7 +149,7 @@ router.post('/trigger', requireProjectMember, (req: Request, res: Response) => {
   res.status(201).json(successResponse(task, 'Task triggered successfully'));
 });
 
-router.post('/:taskId/rerun', (req: Request, res: Response) => {
+router.post('/:taskId/rerun', requireProjectMemberByTaskId(), (req: Request, res: Response) => {
   const taskId = req.params.taskId;
   const originalTask = store.findTaskById(taskId);
   
@@ -205,7 +205,7 @@ router.post('/:taskId/rerun', (req: Request, res: Response) => {
   res.status(201).json(successResponse(newTask, 'Task rerun triggered successfully'));
 });
 
-router.post('/:taskId/cancel', (req: Request, res: Response) => {
+router.post('/:taskId/cancel', requireProjectMemberByTaskId(), (req: Request, res: Response) => {
   const taskId = req.params.taskId;
   const task = store.findTaskById(taskId);
   

@@ -2,7 +2,7 @@ import { Router, Request, Response } from 'express';
 import { store } from '../store';
 import { Artifact, Release, ArtifactType } from '../types';
 import { successResponse, errorResponse, createAuditLog } from '../utils';
-import { authMiddleware } from '../middleware';
+import { authMiddleware, requireProjectMember, requireProjectMemberByTaskId, requireProjectMemberByReleaseId } from '../middleware';
 
 const router = Router();
 
@@ -25,7 +25,7 @@ router.get('/artifacts/:artifactId', (req: Request, res: Response) => {
   res.json(successResponse(artifact));
 });
 
-router.post('/artifacts', (req: Request, res: Response) => {
+router.post('/artifacts', requireProjectMemberByTaskId(), (req: Request, res: Response) => {
   const { taskId, name, type, path, size, version, metadata } = req.body;
   
   if (!taskId || !name || !type || !path) {
@@ -77,7 +77,7 @@ router.get('/releases/:releaseId', (req: Request, res: Response) => {
   res.json(successResponse(release));
 });
 
-router.post('/releases', (req: Request, res: Response) => {
+router.post('/releases', requireProjectMember, (req: Request, res: Response) => {
   const { projectId, version, name, description, artifactIds, taskId } = req.body;
   
   if (!projectId || !version || !name) {
@@ -112,7 +112,7 @@ router.post('/releases', (req: Request, res: Response) => {
   res.status(201).json(successResponse(release, 'Release created successfully'));
 });
 
-router.post('/releases/:releaseId/publish', (req: Request, res: Response) => {
+router.post('/releases/:releaseId/publish', requireProjectMemberByReleaseId(), (req: Request, res: Response) => {
   const releaseId = req.params.releaseId;
   const release = store.findReleaseById(releaseId);
   
@@ -139,7 +139,7 @@ router.post('/releases/:releaseId/publish', (req: Request, res: Response) => {
   res.json(successResponse(updated, 'Release published successfully'));
 });
 
-router.post('/releases/:releaseId/rollback', (req: Request, res: Response) => {
+router.post('/releases/:releaseId/rollback', requireProjectMemberByReleaseId(), (req: Request, res: Response) => {
   const releaseId = req.params.releaseId;
   const release = store.findReleaseById(releaseId);
   

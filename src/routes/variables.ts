@@ -77,7 +77,12 @@ router.post('/', (req: Request, res: Response) => {
     details: { key, scope, secret }
   });
   
-  res.status(201).json(successResponse(variable, 'Variable created successfully'));
+  const responseData = {
+    ...variable,
+    value: secret ? maskSecretValue(variable.value) : variable.value
+  };
+  
+  res.status(201).json(successResponse(responseData, 'Variable created successfully'));
 });
 
 router.put('/:variableId', (req: Request, res: Response) => {
@@ -100,7 +105,13 @@ router.put('/:variableId', (req: Request, res: Response) => {
     details: { secret: secret !== undefined ? secret : variable.secret }
   });
   
-  res.json(successResponse(updated, 'Variable updated successfully'));
+  const isSecret = secret !== undefined ? secret : variable.secret;
+  const responseData = updated ? {
+    ...updated,
+    value: isSecret ? maskSecretValue(updated.value) : updated.value
+  } : updated;
+  
+  res.json(successResponse(responseData, 'Variable updated successfully'));
 });
 
 router.delete('/:variableId', requireRole('admin', 'developer'), (req: Request, res: Response) => {

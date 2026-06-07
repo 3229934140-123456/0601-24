@@ -2,7 +2,7 @@ import { Router, Request, Response } from 'express';
 import { store } from '../store';
 import { Pipeline, Stage, TriggerConfig } from '../types';
 import { successResponse, errorResponse, createAuditLog } from '../utils';
-import { authMiddleware, requireProjectMember } from '../middleware';
+import { authMiddleware, requireProjectMember, requireProjectMemberByPipelineId } from '../middleware';
 
 const router = Router();
 
@@ -72,7 +72,7 @@ router.post('/', requireProjectMember, (req: Request, res: Response) => {
   res.status(201).json(successResponse(pipeline, 'Pipeline created successfully'));
 });
 
-router.put('/:pipelineId', (req: Request, res: Response) => {
+router.put('/:pipelineId', requireProjectMemberByPipelineId(), (req: Request, res: Response) => {
   const { name, description, trigger, stages, enabled } = req.body;
   const pipelineId = req.params.pipelineId;
   
@@ -118,7 +118,7 @@ router.put('/:pipelineId', (req: Request, res: Response) => {
   res.json(successResponse(updated, 'Pipeline updated successfully'));
 });
 
-router.delete('/:pipelineId', (req: Request, res: Response) => {
+router.delete('/:pipelineId', requireProjectMemberByPipelineId(), (req: Request, res: Response) => {
   const pipelineId = req.params.pipelineId;
   const pipeline = store.findPipelineById(pipelineId);
   
@@ -147,7 +147,7 @@ router.get('/:pipelineId/stages', (req: Request, res: Response) => {
   res.json(successResponse(pipeline.stages));
 });
 
-router.post('/:pipelineId/stages', (req: Request, res: Response) => {
+router.post('/:pipelineId/stages', requireProjectMemberByPipelineId(), (req: Request, res: Response) => {
   const pipelineId = req.params.pipelineId;
   const pipeline = store.findPipelineById(pipelineId);
   
@@ -178,7 +178,7 @@ router.post('/:pipelineId/stages', (req: Request, res: Response) => {
   res.status(201).json(successResponse(newStage, 'Stage added successfully'));
 });
 
-router.put('/:pipelineId/stages/:stageId', (req: Request, res: Response) => {
+router.put('/:pipelineId/stages/:stageId', requireProjectMemberByPipelineId(), (req: Request, res: Response) => {
   const { pipelineId, stageId } = req.params;
   const pipeline = store.findPipelineById(pipelineId);
   
@@ -210,7 +210,7 @@ router.put('/:pipelineId/stages/:stageId', (req: Request, res: Response) => {
   res.json(successResponse(pipeline.stages[stageIdx], 'Stage updated successfully'));
 });
 
-router.delete('/:pipelineId/stages/:stageId', (req: Request, res: Response) => {
+router.delete('/:pipelineId/stages/:stageId', requireProjectMemberByPipelineId(), (req: Request, res: Response) => {
   const { pipelineId, stageId } = req.params;
   const pipeline = store.findPipelineById(pipelineId);
   
